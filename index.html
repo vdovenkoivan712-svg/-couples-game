@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Игра для пар · Я думал(а), ты знаешь</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #1a1018;
+  --ink2: #4a3d48;
+  --ink3: #8a7a88;
+  --surface: #fdf8f5;
+  --card: #ffffff;
+  --rose: #c94f6d;
+  --rose-light: #f8eaee;
+  --plum: #6b3a5d;
+  --plum-light: #f0e8ed;
+  --sage: #3d7a54;
+  --sage-light: #e5f2ea;
+  --amber: #b87626;
+  --amber-light: #faf0e0;
+  --border: rgba(26,16,24,0.1);
+  --shadow: 0 2px 20px rgba(0,0,0,0.06);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--surface);
+  color: var(--ink);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+.app { max-width: 640px; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
+
+.screen { display: none; }
+.screen.active { display: block; animation: fadeIn 0.3s ease; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+h1, h2, h3 { font-family: 'Playfair Display', serif; }
+
+.pill {
+  display: inline-block;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 100px;
+}
+.pill-rose   { background: var(--rose-light);  color: var(--rose);  }
+.pill-plum   { background: var(--plum-light);  color: var(--plum);  }
+.pill-sage   { background: var(--sage-light);  color: var(--sage);  }
+.pill-amber  { background: var(--amber-light); color: var(--amber); }
+
+.btn {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 12px 28px;
+  border-radius: 100px;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.12s, opacity 0.12s;
+  white-space: nowrap;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--rose); color: #fff; }
+.btn-primary:hover { opacity: 0.85; }
+.btn-ghost {
+  background: transparent;
+  color: var(--ink2);
+  border: 1.5px solid var(--border);
+}
+.btn-ghost:hover { background: var(--rose-light); border-color: var(--rose); color: var(--rose); }
+.btn-plum { background: var(--plum); color: #fff; }
+.btn-plum:hover { opacity: 0.85; }
+
+/* ── INTRO ─────────────────────────────────── */
+.intro-hero { text-align: center; padding: 3rem 1rem 2rem; }
+.intro-hero h1 { font-size: clamp(2rem, 6vw, 2.8rem); line-height: 1.15; margin-bottom: 0.5rem; }
+.intro-hero h1 em { color: var(--rose); font-style: italic; }
+.intro-sub { font-size: 15px; color: var(--ink3); margin: 1rem auto 2rem; line-height: 1.65; max-width: 400px; }
+
+.stat-block { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 2rem; }
+.stat-num { font-family: 'Playfair Display', serif; font-size: 3.5rem; font-weight: 700; color: var(--rose); line-height: 1; }
+.stat-label { font-size: 13px; color: var(--ink3); max-width: 200px; text-align: center; line-height: 1.4; }
+
+.rules-list { display: flex; flex-direction: column; gap: 10px; margin: 0 0 2rem; }
+.rule-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 18px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  box-shadow: var(--shadow);
+}
+.rule-num {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--rose); color: #fff;
+  font-size: 13px; font-weight: 500;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 2px;
+}
+.rule-body strong { font-size: 14px; font-weight: 500; display: block; margin-bottom: 3px; color: var(--ink); }
+.rule-body span { font-size: 13px; color: var(--ink3); }
+
+.intro-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* ── PROGRESS ──────────────────────────────── */
+.progress-wrap { margin-bottom: 2.5rem; }
+.progress-bar { height: 3px; background: var(--border); border-radius: 100px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--rose); border-radius: 100px; transition: width 0.5s ease; }
+.progress-label { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.progress-label span { font-size: 12px; color: var(--ink3); }
+
+/* ── BLOCK HEADER ──────────────────────────── */
+.block-header { margin-bottom: 1.75rem; }
+.block-header h2 { font-size: 1.9rem; margin: 0.5rem 0 0.25rem; }
+.block-header p { font-size: 14px; color: var(--ink3); line-height: 1.55; }
+
+/* ── QUESTION CARD ─────────────────────────── */
+.question-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+  transition: border-color 0.2s;
+}
+.question-card:focus-within { border-color: rgba(201,79,109,0.3); }
+.q-num { font-size: 11px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink3); margin-bottom: 8px; }
+.q-text { font-family: 'Playfair Display', serif; font-size: 1.05rem; color: var(--ink); margin-bottom: 13px; line-height: 1.45; }
+.q-input {
+  width: 100%;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  padding: 10px 13px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  resize: none;
+  min-height: 68px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.q-input:focus { border-color: var(--rose); }
+.q-input::placeholder { color: var(--ink3); }
+
+/* ── NAV ROW ───────────────────────────────── */
+.nav-row { display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; gap: 10px; flex-wrap: wrap; }
+
+/* ── COMPARE ───────────────────────────────── */
+.compare-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: border-color 0.25s;
+}
+.compare-card.matched  { border-color: var(--sage); }
+.compare-card.differed { border-color: var(--rose); }
+
+.compare-q { padding: 15px 18px 12px; border-bottom: 1px solid var(--border); }
+.compare-q .q-label { font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink3); margin-bottom: 6px; }
+.compare-q .q-text { font-family: 'Playfair Display', serif; font-size: 0.95rem; margin: 0; }
+
+.compare-answers { display: grid; grid-template-columns: 1fr 1fr; }
+.compare-col { padding: 14px 16px; }
+.compare-col:first-child { border-right: 1px solid var(--border); }
+.ca-who { font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 7px; }
+.ca-who.p1 { color: var(--rose); }
+.ca-who.p2 { color: var(--plum); }
+.ca-text { font-size: 13px; color: var(--ink2); line-height: 1.5; font-style: italic; min-height: 36px; }
+
+.match-row { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px 14px; }
+.match-btn {
+  font-size: 12px; font-weight: 500;
+  padding: 5px 14px; border-radius: 100px;
+  border: 1.5px solid; cursor: pointer;
+  background: transparent; transition: all 0.15s;
+  font-family: 'DM Sans', sans-serif;
+}
+.match-btn.yes { color: var(--sage); border-color: var(--sage); }
+.match-btn.yes.active { background: var(--sage-light); }
+.match-btn.no  { color: var(--rose); border-color: var(--rose); }
+.match-btn.no.active  { background: var(--rose-light); }
+
+/* ── RESULTS ───────────────────────────────── */
+.result-hero { text-align: center; padding: 2.5rem 1rem 2rem; }
+.result-hero h2 { font-size: 2.1rem; margin-top: 0.75rem; }
+
+.score-ring { width: 128px; height: 128px; margin: 1.5rem auto; position: relative; }
+.score-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.score-ring circle { fill: none; stroke-width: 10; }
+.ring-bg   { stroke: var(--border); }
+.ring-fill { stroke: var(--rose); stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(0.25,1,0.5,1); }
+.score-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.score-num { font-family: 'Playfair Display', serif; font-size: 2.2rem; font-weight: 700; color: var(--rose); line-height: 1; }
+.score-of  { font-size: 12px; color: var(--ink3); margin-top: 2px; }
+
+.result-label { font-family: 'Playfair Display', serif; font-size: 1.15rem; margin-bottom: 0.4rem; }
+.result-sub { font-size: 14px; color: var(--ink3); max-width: 360px; margin: 0 auto 2rem; line-height: 1.65; }
+
+.insight-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.insight-icon { font-size: 20px; margin-bottom: 7px; }
+.insight-title { font-weight: 500; font-size: 15px; margin-bottom: 5px; }
+.insight-body { font-size: 14px; color: var(--ink2); line-height: 1.6; }
+
+.bonus-card {
+  background: var(--plum);
+  border-radius: 20px;
+  padding: 26px 24px;
+  margin: 1.75rem 0;
+  color: #fff;
+}
+.bonus-tag { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; margin-bottom: 14px; }
+.formula { font-family: 'Playfair Display', serif; font-size: 1.1rem; line-height: 1.8; font-style: italic; }
+.formula .blank {
+  display: inline-block;
+  border-bottom: 1.5px solid rgba(255,255,255,0.45);
+  min-width: 70px;
+  color: rgba(255,255,255,0.55);
+}
+.bonus-note { font-size: 13px; opacity: 0.6; margin-top: 14px; line-height: 1.55; }
+
+.final-note { text-align: center; padding: 1.5rem 1rem; }
+.final-note p { font-size: 14px; color: var(--ink3); line-height: 1.7; max-width: 380px; margin: 0 auto; }
+.final-note strong { color: var(--ink2); font-weight: 500; }
+
+.divider { height: 1px; background: var(--border); margin: 2rem 0; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- INTRO -->
+  <div id="s-intro" class="screen active">
+    <div class="intro-hero">
+      <div class="pill pill-rose" style="margin-bottom:1.2rem">Игра для двоих</div>
+      <h1>Я думал(а),<br><em>ты знаешь</em></h1>
+      <p class="intro-sub">Три блока вопросов. Ответы — отдельно. Потом читаете вслух и сравниваете. Вы удивитесь, насколько по-разному видите одно и то же.</p>
+      <div class="stat-block">
+        <span class="stat-num">90%</span>
+        <span class="stat-label">конфликтов — это не про реальность, а про фантазии друг о друге</span>
+      </div>
+    </div>
+
+    <div class="rules-list">
+      <div class="rule-item">
+        <div class="rule-num">1</div>
+        <div class="rule-body">
+          <strong>Сядьте рядом — но не подглядывайте</strong>
+          <span>Каждый отвечает сам, честно. Можно по очереди с одного телефона.</span>
+        </div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-num">2</div>
+        <div class="rule-body">
+          <strong>Два блока вопросов</strong>
+          <span>«Угадай меня» — ты отвечаешь за партнёра. «Правда» — честно про себя.</span>
+        </div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-num">3</div>
+        <div class="rule-body">
+          <strong>Сравниваете вместе — без осуждения</strong>
+          <span>Несовпадение — это не провал. Это точка, где начинается настоящий разговор.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="intro-actions">
+      <button class="btn btn-primary" onclick="startGame()">Начать игру →</button>
+    </div>
+  </div>
+
+  <!-- BLOCK 1 · P1 -->
+  <div id="s-b1-p1" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Шаг 1 из 4</span><span>Блок 1 · Партнёр 1</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:20%"></div></div>
+    </div>
+    <div class="block-header">
+      <div class="pill pill-rose">Угадай меня</div>
+      <h2>Партнёр 1 отвечает</h2>
+      <p>Поставь себя на место партнёра и ответь за него или за неё — максимально честно.</p>
+    </div>
+    <div id="b1p1-qs"></div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" onclick="show('s-intro')">← Назад</button>
+      <button class="btn btn-primary" onclick="show('s-b1-p2')">Партнёр 2 →</button>
+    </div>
+  </div>
+
+  <!-- BLOCK 1 · P2 -->
+  <div id="s-b1-p2" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Шаг 2 из 4</span><span>Блок 1 · Партнёр 2</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:40%"></div></div>
+    </div>
+    <div class="block-header">
+      <div class="pill pill-plum">Угадай меня</div>
+      <h2>Партнёр 2 отвечает</h2>
+      <p>Теперь твоя очередь — те же вопросы, но уже от тебя. Не подглядывал(а)?</p>
+    </div>
+    <div id="b1p2-qs"></div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" onclick="show('s-b1-p1')">← Назад</button>
+      <button class="btn btn-primary" onclick="show('s-b2-p1')">Блок 2 →</button>
+    </div>
+  </div>
+
+  <!-- BLOCK 2 · P1 -->
+  <div id="s-b2-p1" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Шаг 3 из 4</span><span>Блок 2 · Партнёр 1</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:60%"></div></div>
+    </div>
+    <div class="block-header">
+      <div class="pill pill-amber">Правда о себе</div>
+      <h2>Партнёр 1 — честно</h2>
+      <p>Это про тебя. Только ты знаешь ответы — партнёр увидит их позже.</p>
+    </div>
+    <div id="b2p1-qs"></div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" onclick="show('s-b1-p2')">← Назад</button>
+      <button class="btn btn-primary" onclick="show('s-b2-p2')">Партнёр 2 →</button>
+    </div>
+  </div>
+
+  <!-- BLOCK 2 · P2 -->
+  <div id="s-b2-p2" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Шаг 4 из 4</span><span>Блок 2 · Партнёр 2</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:80%"></div></div>
+    </div>
+    <div class="block-header">
+      <div class="pill pill-amber">Правда о себе</div>
+      <h2>Партнёр 2 — честно</h2>
+      <p>Теперь ты. Без оглядки на партнёра — пиши то, что реально думаешь.</p>
+    </div>
+    <div id="b2p2-qs"></div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" onclick="show('s-b2-p1')">← Назад</button>
+      <button class="btn btn-plum" onclick="buildCompare()">Сравнить ответы →</button>
+    </div>
+  </div>
+
+  <!-- COMPARE -->
+  <div id="s-compare" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Финал</span><span>Стык реальности</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:90%"></div></div>
+    </div>
+    <div class="block-header">
+      <div class="pill pill-sage">Читаем вместе</div>
+      <h2>Сравниваете ответы</h2>
+      <p>Читайте вслух по очереди. После каждого вопроса отметьте — близко или нет. Без споров.</p>
+    </div>
+    <div id="compare-area"></div>
+    <div class="nav-row" style="margin-top:2rem">
+      <button class="btn btn-ghost" onclick="show('s-b2-p2')">← Назад</button>
+      <button class="btn btn-plum" onclick="buildResults()">Итоги →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="s-results" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Готово</span><span></span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+    </div>
+
+    <div class="result-hero">
+      <div class="pill pill-sage">Итоги</div>
+      <h2>Ваш результат</h2>
+
+      <div class="score-ring">
+        <svg viewBox="0 0 128 128">
+          <circle class="ring-bg" cx="64" cy="64" r="54"/>
+          <circle class="ring-fill" id="ring-arc" cx="64" cy="64" r="54"
+            stroke-dasharray="339.3" stroke-dashoffset="339.3"/>
+        </svg>
+        <div class="score-text">
+          <span class="score-num" id="r-num">0</span>
+          <span class="score-of" id="r-of">из 10</span>
+        </div>
+      </div>
+
+      <div class="result-label" id="r-label"></div>
+      <div class="result-sub"   id="r-sub"></div>
+    </div>
+
+    <div id="r-insights"></div>
+
+    <div class="bonus-card">
+      <div class="bonus-tag">Бонус-задание — скажи вслух</div>
+      <div class="formula">
+        «Когда ты делаешь <span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>,<br>
+        я чувствую <span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>,<br>
+        и мне важно <span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>»
+      </div>
+      <p class="bonus-note">Без обвинений. Только про себя. Каждый говорит по одному разу.</p>
+    </div>
+
+    <div class="final-note">
+      <p>Если стало немного неловко — <strong>вы всё сделали правильно.</strong><br>Значит, вы наконец начали видеть, а не додумывать.</p>
+    </div>
+
+    <div class="divider"></div>
+    <div style="text-align:center">
+      <button class="btn btn-ghost" onclick="restart()">↺ Сыграть ещё раз</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const B1 = [
+  'Что меня больше всего бесит в тебе?',
+  'Когда я чувствую себя ненужным(ой)?',
+  'Что для меня означает «ты меня любишь»?',
+  'Что быстрее всего выводит меня из себя?',
+  'В какой момент я думаю: «меня не слышат»?',
+];
+
+const B2 = [
+  'За что я чаще всего обижаюсь, но не говорю об этом?',
+  'В чём я иногда манипулирую партнёром?',
+  'В чём я хочу больше контроля в наших отношениях?',
+  'Что я терплю, но накапливаю внутри?',
+  'Чего я больше всего боюсь потерять в этих отношениях?',
+];
+
+const state = { answers: {}, matches: {} };
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderQs(containerId, questions, prefix) {
+  document.getElementById(containerId).innerHTML = questions.map((q, i) => `
+    <div class="question-card">
+      <div class="q-num">Вопрос ${i+1} из ${questions.length}</div>
+      <div class="q-text">${q}</div>
+      <textarea class="q-input"
+        placeholder="Пиши честно..."
+        oninput="state.answers['${prefix}_${i}']=this.value"
+      >${state.answers[prefix+'_'+i]||''}</textarea>
+    </div>
+  `).join('');
+}
+
+function startGame() {
+  renderQs('b1p1-qs', B1, 'b1p1');
+  renderQs('b1p2-qs', B1, 'b1p2');
+  renderQs('b2p1-qs', B2, 'b2p1');
+  renderQs('b2p2-qs', B2, 'b2p2');
+  show('s-b1-p1');
+}
+
+function buildCompare() {
+  const area = document.getElementById('compare-area');
+  const allQs = B1.map((q,i) => ({ q, block:'Блок 1 · Угадай меня', k: i }))
+    .concat(B2.map((q,i) => ({ q, block:'Блок 2 · Правда о себе', k: i })));
+
+  area.innerHTML = allQs.map((item, idx) => {
+    const isB2 = idx >= B1.length;
+    const prefix1 = isB2 ? 'b2p1' : 'b1p1';
+    const prefix2 = isB2 ? 'b2p2' : 'b1p2';
+    const a1 = state.answers[prefix1+'_'+item.k] || '<i style="color:var(--ink3)">нет ответа</i>';
+    const a2 = state.answers[prefix2+'_'+item.k] || '<i style="color:var(--ink3)">нет ответа</i>';
+    const mkey = (isB2?'b2':'b1')+'_'+item.k;
+    return `
+      <div class="compare-card" id="cc_${mkey}">
+        <div class="compare-q">
+          <div class="q-label">${item.block}</div>
+          <div class="q-text">${item.q}</div>
+        </div>
+        <div class="compare-answers">
+          <div class="compare-col">
+            <div class="ca-who p1">Партнёр 1</div>
+            <div class="ca-text">${a1}</div>
+          </div>
+          <div class="compare-col">
+            <div class="ca-who p2">Партнёр 2</div>
+            <div class="ca-text">${a2}</div>
+          </div>
+        </div>
+        <div class="match-row">
+          <button class="match-btn yes ${state.matches[mkey]==='yes'?'active':''}"
+            onclick="setMatch('${mkey}','yes',this)">Близко</button>
+          <button class="match-btn no ${state.matches[mkey]==='no'?'active':''}"
+            onclick="setMatch('${mkey}','no',this)">Расхождение</button>
+        </div>
+      </div>`;
+  }).join('');
+  show('s-compare');
+}
+
+function setMatch(key, val, btn) {
+  state.matches[key] = val;
+  const card = document.getElementById('cc_'+key);
+  card.querySelectorAll('.match-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  card.classList.remove('matched','differed');
+  card.classList.add(val==='yes'?'matched':'differed');
+}
+
+function buildResults() {
+  const total = B1.length + B2.length;
+  const matched = Object.values(state.matches).filter(v=>v==='yes').length;
+  const pct = total>0 ? matched/total : 0;
+
+  document.getElementById('r-num').textContent = matched;
+  document.getElementById('r-of').textContent = 'из ' + total;
+
+  const circ = 2 * Math.PI * 54;
+  setTimeout(() => {
+    document.getElementById('ring-arc').style.strokeDashoffset = circ*(1-pct);
+  }, 150);
+
+  let label, sub;
+  if (pct >= 0.7) {
+    label = 'Вы хорошо слышите друг друга';
+    sub = 'Много совпадений — вы наблюдаете друг за другом, а не только фантазируете. Это большая редкость.';
+  } else if (pct >= 0.4) {
+    label = 'Вы в процессе познания';
+    sub = 'Честный результат. Расхождения — это не ошибки, а темы для разговора, до которых пока не доходили руки.';
+  } else {
+    label = 'Вы только начинаете видеть';
+    sub = 'Мало совпадений — значит, много того, о чём ещё не говорили по-настоящему. Это хорошее начало.';
+  }
+
+  document.getElementById('r-label').textContent = label;
+  document.getElementById('r-sub').textContent = sub;
+
+  const insights = [
+    {
+      icon: '🔍',
+      title: 'Найдите одно главное расхождение',
+      body: 'Выберите вопрос, где разошлись сильнее всего. Поговорите именно о нём — не чтобы переубедить, а чтобы объяснить, откуда это в вас берётся.',
+    },
+    {
+      icon: '🪞',
+      title: 'Честность важнее правильности',
+      body: 'В блоке «Правда о себе» нет правильных ответов. Если написали что-то неудобное — значит были честны. Это ценнее совпадений.',
+    },
+    {
+      icon: '📍',
+      title: 'Несовпадение — это не провал',
+      body: 'Настоящие отношения начинаются там, где заканчивается иллюзия, что партнёр всё понимает без слов.',
+    },
+  ];
+
+  document.getElementById('r-insights').innerHTML = insights.map(i => `
+    <div class="insight-card">
+      <div class="insight-icon">${i.icon}</div>
+      <div class="insight-title">${i.title}</div>
+      <div class="insight-body">${i.body}</div>
+    </div>
+  `).join('');
+
+  show('s-results');
+}
+
+function restart() {
+  state.answers = {};
+  state.matches = {};
+  show('s-intro');
+}
+</script>
+</body>
+</html>
